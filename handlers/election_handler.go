@@ -4,7 +4,6 @@ import (
 	"html/template"
 	"net/http"
 	"strconv"
-	"time"
 
 	"nigeriaonlinevoting/models"
 	"nigeriaonlinevoting/services"
@@ -46,13 +45,11 @@ func (h *ElectionHandler) ElectionDashboard(
 		)
 
 		if err != nil {
-
 			http.Error(
 				w,
 				"Unable to load elections page.",
 				http.StatusInternalServerError,
 			)
-
 			return
 		}
 
@@ -62,81 +59,44 @@ func (h *ElectionHandler) ElectionDashboard(
 		)
 
 		if err != nil {
-
 			http.Error(
 				w,
 				"Unable to render elections page.",
 				http.StatusInternalServerError,
 			)
-
 			return
 		}
 
 	case http.MethodPost:
 
 		title := r.FormValue("title")
-
 		description := r.FormValue("description")
 
-		startDate := r.FormValue("startDate")
-
-		endDate := r.FormValue("endDate")
-
-		start, err := time.Parse(
-			"2006-01-02",
-			startDate,
-		)
-
-		if err != nil {
-
+		if title == "" {
 			http.Error(
 				w,
-				"Invalid start date.",
+				"INEC Official Scope template tier is required.",
 				http.StatusBadRequest,
 			)
-
-			return
-		}
-
-		end, err := time.Parse(
-			"2006-01-02",
-			endDate,
-		)
-
-		if err != nil {
-
-			http.Error(
-				w,
-				"Invalid end date.",
-				http.StatusBadRequest,
-			)
-
 			return
 		}
 
 		election := models.Election{
-
-			Title: title,
-
+			Title:       title,
 			Description: description,
-
-			StartDate: start,
-
-			EndDate: end,
+			// Timestamps are dynamically injected down by the compliant Service Architecture
 		}
 
-		err = h.ElectionService.CreateElection(
+		err := h.ElectionService.CreateElection(
 			election,
 		)
 
 		if err != nil {
-
 			http.Error(
 				w,
 				err.Error(),
 				http.StatusBadRequest,
 			)
-
 			return
 		}
 
@@ -148,7 +108,6 @@ func (h *ElectionHandler) ElectionDashboard(
 		)
 
 	default:
-
 		http.Error(
 			w,
 			"Method Not Allowed",
@@ -156,19 +115,64 @@ func (h *ElectionHandler) ElectionDashboard(
 		)
 	}
 }
+
+// ScheduleElection handles state machine progression from draft to scheduled.
+func (h *ElectionHandler) ScheduleElection(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
+
+	if r.Method != http.MethodGet {
+		http.Error(
+			w,
+			"Method Not Allowed",
+			http.StatusMethodNotAllowed,
+		)
+		return
+	}
+
+	id, err := strconv.Atoi(
+		r.URL.Query().Get("id"),
+	)
+
+	if err != nil {
+		http.Error(
+			w,
+			"Invalid election ID.",
+			http.StatusBadRequest,
+		)
+		return
+	}
+
+	err = h.ElectionService.ScheduleElection(id)
+	if err != nil {
+		http.Error(
+			w,
+			err.Error(),
+			http.StatusBadRequest,
+		)
+		return
+	}
+
+	http.Redirect(
+		w,
+		r,
+		"/admin/elections",
+		http.StatusSeeOther,
+	)
+}
+
 func (h *ElectionHandler) OpenElection(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
 
 	if r.Method != http.MethodGet {
-
 		http.Error(
 			w,
 			"Method Not Allowed",
 			http.StatusMethodNotAllowed,
 		)
-
 		return
 	}
 
@@ -177,26 +181,21 @@ func (h *ElectionHandler) OpenElection(
 	)
 
 	if err != nil {
-
 		http.Error(
 			w,
 			"Invalid election ID.",
 			http.StatusBadRequest,
 		)
-
 		return
 	}
 
 	err = h.ElectionService.OpenElection(id)
-
 	if err != nil {
-
 		http.Error(
 			w,
 			err.Error(),
 			http.StatusBadRequest,
 		)
-
 		return
 	}
 
@@ -207,19 +206,18 @@ func (h *ElectionHandler) OpenElection(
 		http.StatusSeeOther,
 	)
 }
+
 func (h *ElectionHandler) CloseElection(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
 
 	if r.Method != http.MethodGet {
-
 		http.Error(
 			w,
 			"Method Not Allowed",
 			http.StatusMethodNotAllowed,
 		)
-
 		return
 	}
 
@@ -228,26 +226,21 @@ func (h *ElectionHandler) CloseElection(
 	)
 
 	if err != nil {
-
 		http.Error(
 			w,
 			"Invalid election ID.",
 			http.StatusBadRequest,
 		)
-
 		return
 	}
 
 	err = h.ElectionService.CloseElection(id)
-
 	if err != nil {
-
 		http.Error(
 			w,
 			err.Error(),
 			http.StatusBadRequest,
 		)
-
 		return
 	}
 
@@ -258,19 +251,18 @@ func (h *ElectionHandler) CloseElection(
 		http.StatusSeeOther,
 	)
 }
+
 func (h *ElectionHandler) DeleteElection(
 	w http.ResponseWriter,
 	r *http.Request,
 ) {
 
 	if r.Method != http.MethodGet {
-
 		http.Error(
 			w,
 			"Method Not Allowed",
 			http.StatusMethodNotAllowed,
 		)
-
 		return
 	}
 
@@ -279,26 +271,21 @@ func (h *ElectionHandler) DeleteElection(
 	)
 
 	if err != nil {
-
 		http.Error(
 			w,
 			"Invalid election ID.",
 			http.StatusBadRequest,
 		)
-
 		return
 	}
 
 	err = h.ElectionService.DeleteElection(id)
-
 	if err != nil {
-
 		http.Error(
 			w,
 			err.Error(),
 			http.StatusBadRequest,
 		)
-
 		return
 	}
 

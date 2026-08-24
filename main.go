@@ -40,6 +40,14 @@ func main() {
 		"data/candidates.json",
 	)
 
+	tokenRepo := repositories.NewJSONTokenRepository(
+		"data/tokens.json",
+	)
+
+	ballotRepo := repositories.NewJSONBallotRepository(
+		"data/ballots.json",
+	)
+
 	// =====================================
 	// Service Layer
 	// =====================================
@@ -75,6 +83,12 @@ func main() {
 	adminService := services.NewAdminService(
 		userRepo,
 		verificationRepo,
+	)
+
+	tokenService := services.NewTokenService(
+		tokenRepo,
+		userRepo,
+		electionRepo,
 	)
 
 	// =====================================
@@ -133,6 +147,20 @@ func main() {
 		positionService,
 	)
 
+	voteHandler := handlers.NewVoteHandler(
+		tokenService,
+	)
+
+	ballotHandler := handlers.NewBallotHandler(
+		tokenService,
+		ballotRepo,
+	)
+
+	boothHandler := handlers.NewBoothHandler(
+		electionService,
+		candidateRepo,
+	)
+
 	// =====================================
 	// Public Routes
 	// =====================================
@@ -179,6 +207,27 @@ func main() {
 		"/verification",
 		middleware.RequireAuth(
 			verificationHandler.Verification,
+		),
+	)
+
+	http.HandleFunc(
+		"/vote/request-token",
+		middleware.RequireAuth(
+			voteHandler.RequestToken,
+		),
+	)
+
+	http.HandleFunc(
+		"/vote/cast-ballot",
+		middleware.RequireAuth(
+			ballotHandler.CastBallot,
+		),
+	)
+
+	http.HandleFunc(
+		"/vote/booth",
+		middleware.RequireAuth(
+			boothHandler.VotingBooth,
 		),
 	)
 
@@ -235,6 +284,15 @@ func main() {
 		middleware.RequireAuth(
 			middleware.RequireAdmin(
 				electionHandler.ElectionDashboard,
+			),
+		),
+	)
+
+	http.HandleFunc(
+		"/admin/election/schedule",
+		middleware.RequireAuth(
+			middleware.RequireAdmin(
+				electionHandler.ScheduleElection,
 			),
 		),
 	)

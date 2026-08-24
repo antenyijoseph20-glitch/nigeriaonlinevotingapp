@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Voting Booth</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body>
+
+<header>
+    <div class="container">
+        <h1>🇳🇬 Nigeria Online Voting System</h1>
+        <nav>
+            <a href="/dashboard">Dashboard</a>
+            <a href="/profile">My Profile</a>
+            <a href="/logout">Logout</a>
+        </nav>
+    </div>
+</header>
+
+<main class="container">
+
+    <section class="page-title">
+        <h2>Electoral Voting Booth</h2>
+        <p>Cast your anonymous ballot securely. Your identity is separated from your vote using cryptographic tokens.</p>
+    </section>
+
+    <!-- Error/Success Status Alerts -->
+    <div id="alert-box" style="display: none; padding: 15px; margin-bottom: 20px; border-radius: 4px; font-weight: 500;"></div>
+
+    <!-- Active Election Selection Section -->
+    <section class="card">
+        <h3>1. Select Active Election</h3>
+        <div style="margin-bottom: 15px;">
+            <label style="font-weight: bold; display: block; margin-bottom: 5px;">Active Live Election</label>
+            {{if .Election}}
+                <div style="background-color: #e8f5e9; border-left: 4px solid #2e7d32; padding: 15px; border-radius: 4px;">
+                    <strong style="color: #1b5e20; font-size: 1.1rem;">{{.Election.Title}}</strong>
+                    <p style="margin: 5px 0 0 0; color: #444; font-size: 0.95rem;">{{.Election.Description}}</p>
+                    <input type="hidden" id="election-id" value="{{.Election.ID}}">
+                    <input type="hidden" id="user-id" value="{{.User.ID}}">
+                </div>
+            {{else}}
+                <div style="background-color: #ffebee; border-left: 4px solid #c62828; padding: 15px; border-radius: 4px;">
+                    <strong style="color: #c62828;">No Open Elections:</strong> There is no active live polling happening at this moment. Please check official INEC timetables.
+                </div>
+            {{endif}}
+        </div>
+    </section>
+
+    <!-- Candidate Balloting Section -->
+    {{if .Election}}
+    <section class="card">
+        <h3>2. Select Your Candidate</h3>
+        <p style="font-size: 0.9rem; color: #666; margin-bottom: 20px;">Click the radio button next to your preferred candidate's party logo to mark your ballot paper.</p>
+        
+        <div id="ballot-paper" style="display: grid; grid-template-columns: 1fr; gap: 15px;">
+            {{if .Candidates}}
+                {{range .Candidates}}
+                <label style="display: flex; align-items: center; padding: 15px; border: 1px solid #eaeaea; border-radius: 6px; cursor: pointer; transition: background 0.2s;">
+                    <input type="radio" name="candidate_choice" value="{{.ID}}" style="margin-right: 15px; transform: scale(1.3); cursor: pointer;">
+                    <div style="display: flex; flex-direction: column;">
+                        <strong style="font-size: 1.1rem; color: #111;">{{.FullName}}</strong>
+                        <span style="font-size: 0.9rem; color: #2e7d32; font-weight: bold; margin-top: 2px;">Party: {{.PartyName}}</span>
+                        <span style="font-size: 0.85rem; color: #777;">Running Position: {{.PositionName}}</span>
+                    </div>
+                </label>
+                {{end}}
+            {{else}}
+                <p style="padding: 10px; color: #777;">No accredited candidates have been registered for this election scope yet.</p>
+            {{endif}}
+        </div>
+
+        {{if .Candidates}}
+        <!-- Cryptographic Anti-Rigging Disclaimer -->
+        <div style="background-color: #fff3cd; border-left: 4px solid #ffb300; padding: 12px; border-radius: 4px; margin: 25px 0 15px 0;">
+            <p style="color: #663c00; font-size: 0.85rem; margin: 0;">
+                🔒 <strong>Total Anonymity Guarantee:</strong> Clicking below will permanently mark your user registration profile as "Voted" inside the database first. A randomized cryptographic voucher token is then automatically generated to securely sign your ballot paper, keeping your choices completely untraceable.
+            </p>
+        </div>
+
+        <button type="button" class="btn" id="submit-ballot-btn" onclick="processAnonymousVote()" style="width: 100%; padding: 12px; font-size: 1.05rem; cursor: pointer; background-color: #2e7d32;">
+            Cast Secret Ballot
+        </button>
+        {{endif}}
+    </section>
+    {{endif}}
+
+</main>
+
+<footer>
+    <p>© 2026 Nigeria Online Voting System · Automated Privacy Blind Token System</p>
+</footer>
+
+<!-- Secure Decentralized AJAX Scripting Execution Layer -->
+<script>
+function showAlert(message, isSuccess) {
+    const box = document.getElementById("alert-box");
+    box.style.display = "block";
+    box.innerText = message;
+    if (isSuccess) {
+        box.style.backgroundColor = "#e8f5e9";
+        box.style.color = "#1b5e20";
+        box.style.borderLeft = "4px solid #2e7d32";
+    } else {
+        box.style.backgroundColor = "#ffebee";
+        box.style.color = "#c62828";
+        box.style.borderLeft = "4px solid #c62828";
+    }
+    window.scrollTo(0, 0);
+}
+
+function processAnonymousVote() {
+    const electionID = document.getElementById("election-id").value;
+    const userID = document.getElementById("user-id").value;
+    const selectedCandidate = document.querySelector('input[name="candidate_choice"]:checked');
+    const submitBtn = document.getElementById("submit-ballot-btn");
+
+    if (!selectedCandidate) {
+        showAlert("Please select a political party candidate choice on the ballot paper to proceed.", false);
+        return;
+    }
+
+    const candidateID = selectedCandidate.value;
+
+    // Freeze input interface to prevent accidental multi-click race conditions
+    submitBtn.disabled = true;
+    submitBtn.innerText = "Processing Anonymization Layer...";
+
+    // PHASE 1: Post to Voter Authorization system to decouple identity and acquire Token
+    const tokenFormData = new FormData();
+    tokenFormData.append("user_id", userID);
+    tokenFormData.append("election_id", electionID);
+
+    fetch("/vote/request-token", {
+        method: "POST",
+        body: tokenFormData
+    })
+    .then(response => response.json().then(data => ({ status: response.status, body: data })))
+    .then(res => {
+        if (res.status !== 200) {
+            throw new Error(res.body.error || "Failed to generate token.");
+        }
+        
+        const anonymousVoterToken = res.body.voter_token;
+
+        // PHASE 2: Route Ballot using ONLY the generated Blind Token 
+        const ballotFormData = new FormData();
+        ballotFormData.append("voter_token", anonymousVoterToken);
+        ballotFormData.append("election_id", electionID);
+        ballotFormData.append("candidate_id", candidateID);
+
+        submitBtn.innerText = "Recording Secret Ballot Tally...";
+
+        return fetch("/vote/cast-ballot", {
+            method: "POST",
+            body: ballotFormData
+        });
+    })
+    .then(response => response.json().then(data => ({ status: response.status, body: data })))
+    .then(res => {
+        if (res.status !== 200) {
+            throw new Error(res.body.error || "Failed to commit ballot.");
+        }
+
+        showAlert("Success! Your anonymous ballot has been safely processed. Verification token permanently destroyed.", true);
+        submitBtn.innerText = "Ballot Completed";
+        
+        // Redirect the user out of the booth back to their personal dashboard after a brief delay
+        setTimeout(() => {
+            window.location.href = "/dashboard";
+        }, 3000);
+    })
+    .catch(err => {
+        showAlert("Security Alert: " + err.message, false);
+        submitBtn.disabled = false;
+        submitBtn.innerText = "Cast Secret Ballot";
+    });
+}
+</script>
+
+</body>
+</html>

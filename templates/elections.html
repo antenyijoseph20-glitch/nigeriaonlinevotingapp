@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Election Management</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body>
+
+<header>
+    <div class="container">
+        <h1>🇳🇬 Nigeria Online Voting System</h1>
+        <nav>
+            <a href="/admin">Admin Dashboard</a>
+            <a href="/admin/elections">Elections</a>
+            <a href="/dashboard">Dashboard</a>
+            <a href="/logout">Logout</a>
+        </nav>
+    </div>
+</header>
+
+<main class="container">
+
+    <section class="page-title">
+        <h2>Election Management Dashboard</h2>
+        <p>Initialize, monitor, and deploy secure democratic election frameworks in alignment with INEC regulations.</p>
+    </section>
+
+    <!-- Create Election Form -->
+    <section class="card">
+        <h3>Initialize Credible 2027 Election Cycle</h3>
+        <form action="/admin/elections" method="POST" class="form-grid">
+            <div>
+                <label style="font-weight: bold; display: block; margin-bottom: 5px;">Electoral Scope / Tier</label>
+                <select name="title" required style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; background-color: #fff;">
+                    <option value="">-- Select Official INEC Election Type --</option>
+                    <option value="2027 Presidential and National Assembly General Election">Presidential & National Assembly General Election (16 Jan 2027)</option>
+                    <option value="2027 Governorship and State Houses of Assembly Election">Governorship & State Assembly General Election (06 Feb 2027)</option>
+                </select>
+            </div>
+
+            <div>
+                <label style="font-weight: bold; display: block; margin-bottom: 5px;">Operational Guidelines / Context</label>
+                <textarea name="description" rows="3" required placeholder="Specify security configurations, notes, or operational parameters..." style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-family: inherit;"></textarea>
+            </div>
+
+            <div style="grid-column: span 2; background-color: #e8f5e9; padding: 12px; border-left: 4px solid #2e7d32; border-radius: 4px; margin-top: 10px;">
+                <p style="color: #1b5e20; font-size: 0.9rem; margin: 0;">
+                    🛡️ <strong>Integrity Protocol Active:</strong> Selecting an official tier automatically maps legal statutory voting frameworks (08:30 AM to 02:30 PM WAT) ensuring high cryptographic audit capability and programmatic anti-tamper locking.
+                </p>
+            </div>
+
+            <button class="btn" type="submit" style="margin-top: 15px; cursor: pointer;">Deploy Secure Cycle Template</button>
+        </form>
+    </section>
+
+    <!-- Election Data Table -->
+    <section class="card">
+        <h3>Historical & Active Records</h3>
+        <table class="admin-table" style="width: 100%; border-collapse: collapse; text-align: left;">
+            <thead>
+                <tr style="border-bottom: 2px solid #eaeaea;">
+                    <th style="padding: 12px;">ID</th>
+                    <th style="padding: 12px;">Electoral Title Target</th>
+                    <th style="padding: 12px;">Current Status</th>
+                    <th style="padding: 12px;">Polls Open (WAT)</th>
+                    <th style="padding: 12px;">Polls Close (WAT)</th>
+                    <th style="padding: 12px; text-align: center;">Electoral Actions Command</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{if .Elections}}
+                    {{range .Elections}}
+                    <tr style="border-bottom: 1px solid #f9f9f9;">
+                        <td style="padding: 12px;">{{.ID}}</td>
+                        <td style="padding: 12px; font-weight: 500;">{{.Title}}</td>
+                        <td style="padding: 12px;">
+                            {{if eq .Status "draft"}}
+                                <span class="badge" style="background-color: #6c757d; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">Draft</span>
+                            {{else if eq .Status "scheduled"}}
+                                <span class="badge" style="background-color: #17a2b8; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">Scheduled</span>
+                            {{else if eq .Status "open"}}
+                                <span class="badge" style="background-color: #28a745; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">Active Open</span>
+                            {{else}}
+                                <span class="badge" style="background-color: #dc3545; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">Closed Terminal</span>
+                            {{end}}
+                        </td>
+                        <td style="padding: 12px; font-size: 0.9rem; color: #444;">{{.StartDate.Format "02 Jan 2006 15:04"}}</td>
+                        <td style="padding: 12px; font-size: 0.9rem; color: #444;">{{.EndDate.Format "02 Jan 2006 15:04"}}</td>
+                        <td style="padding: 12px; text-align: center;">
+                            
+                            {{if eq .Status "draft"}}
+                                <a class="btn-small" href="/admin/election/schedule?id={{.ID}}" style="background-color: #17a2b8; color: white; text-decoration: none; padding: 6px 12px; border-radius: 4px; margin-right: 5px; font-size: 0.85rem;">Schedule</a>
+                            {{end}}
+
+                            {{if eq .Status "scheduled"}}
+                                <a class="btn-small" href="/admin/election/open?id={{.ID}}" style="background-color: #28a745; color: white; text-decoration: none; padding: 6px 12px; border-radius: 4px; margin-right: 5px; font-size: 0.85rem;">Open Polls</a>
+                            {{end}}
+
+                            {{if eq .Status "open"}}
+                                <a class="btn-small warning" href="/admin/election/close?id={{.ID}}" style="background-color: #ffc107; color: black; text-decoration: none; padding: 6px 12px; border-radius: 4px; margin-right: 5px; font-size: 0.85rem;">Close Polls</a>
+                            {{end}}
+
+                            {{if ne .Status "open"}}
+                                <a class="btn-small danger" href="/admin/election/delete?id={{.ID}}" style="background-color: #dc3545; color: white; text-decoration: none; padding: 6px 12px; border-radius: 4px; font-size: 0.85rem;">Delete</a>
+                            {{end}}
+
+                        </td>
+                    </tr>
+                    {{end}}
+                {{else}}
+                    <tr>
+                        <td colspan="6" style="padding: 20px; text-align: center; color: #777;">No electoral targets generated yet.</td>
+                    </tr>
+                {{end}}
+            </tbody>
+        </table>
+    </section>
+
+</main>
+
+<footer>
+    <p>© 2026 Nigeria Online Voting System · Strict INEC Compliance Engine</p>
+</footer>
+
+</body>
+</html>
