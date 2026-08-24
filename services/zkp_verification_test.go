@@ -7,9 +7,10 @@ import (
 func TestZKPValidVoteVerification(t *testing.T) {
 	key := []byte("0123456789abcdef0123456789abcdef")
 	service := NewCompleteLifecycleService(nil, key)
+
+	// Enforce valid 64-character hex footprint token parameters
 	mockToken := "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
-	// Generate and evaluate the proof metrics
 	proof, err := service.GenerateZKPProof(1, mockToken, 1)
 	if err != nil {
 		t.Fatalf("Failed to generate cryptographic proof parameters: %v", err)
