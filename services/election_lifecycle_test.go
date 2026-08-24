@@ -11,15 +11,15 @@ import (
 // Mock repository implementation to satisfy interface architecture binding paths
 type mockRepo struct{}
 
-func (m *mockRepo) Create(e models.Election) error      { return nil }
+func (m *mockRepo) Create(e models.Election) error           { return nil }
 func (m *mockRepo) GetByID(id int) (*models.Election, error) { return &models.Election{}, nil }
-func (m *mockRepo) GetCurrent() (*models.Election, error) { return &models.Election{}, nil }
-func (m *mockRepo) GetAll() []models.Election           { return []models.Election{} }
-func (m *mockRepo) Update(e models.Election) error      { return nil }
-func (m *mockRepo) Delete(id int) error                 { return nil }
+func (m *mockRepo) GetCurrent() (*models.Election, error)     { return &models.Election{}, nil }
+func (m *mockRepo) GetAll() []models.Election                { return []models.Election{} }
+func (m *mockRepo) Update(e models.Election) error           { return nil }
+func (m *mockRepo) Delete(id int) error                     { return nil }
 
 func TestLifecycleDoubleVotingRaceCondition(t *testing.T) {
-	key := []byte("0123456789abcdef0123456789abcdef") // Valid 32-byte key
+	key := []byte("0123456789abcdef0123456789abcdef") // Valid 32-byte production key
 	service := NewCompleteLifecycleService(&mockRepo{}, key)
 
 	voter := &models.VoterRegistry{
@@ -33,7 +33,7 @@ func TestLifecycleDoubleVotingRaceCondition(t *testing.T) {
 	workers := 50
 	errChan := make(chan error, workers)
 
-	// Simulate high-density concurrency assault (50 simultaneous vote requests)
+	// Simulate high-density concurrency assault (50 simultaneous duplicate vote requests)
 	for i := 0; i < workers; i++ {
 		wg.Add(1)
 		go func() {
@@ -50,7 +50,9 @@ func TestLifecycleDoubleVotingRaceCondition(t *testing.T) {
 
 	successfulVotes := workers - len(errChan)
 	if successfulVotes != 1 {
-		t.Errorf("Critical Security Leak: Detected %d successful ballot submissions for a single voter credential payload!", successfulVotes)
+		t.Errorf("CRITICAL SECURITY LEAK: Detected %d successful ballot submissions for a single voter credential payload!", successfulVotes)
+	} else {
+		t.Logf("[SUCCESS] Concurrency Guard verified. Blocked %d parallel voting attempts.", len(errChan))
 	}
 }
 
@@ -61,12 +63,14 @@ func TestPrematureElectionClosureProtection(t *testing.T) {
 	futureElection := &models.Election{
 		ID:        7,
 		StartDate: time.Now().Add(-1 * time.Hour),
-		EndDate:   time.Now().Add(5 * time.Hour), // Closes in 5 hours
-		Status:    models.StatusOpen,
+		EndDate:   time.Now().Add(5 * time.Hour), // Scheduled to close in 5 hours
+		Status:    "open",
 	}
 
 	err := service.FinalizePolls(futureElection)
 	if err == nil {
-		t.Error("Compliance Error: System allowed early administrative termination before scheduled lock time.")
+		t.Error("COMPLIANCE LEAK: System allowed early administrative termination before scheduled statutory INEC closure time.")
+	} else {
+		t.Logf("[SUCCESS] Early termination intercepted successfully: %v", err)
 	}
 }

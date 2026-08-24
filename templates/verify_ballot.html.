@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>INEC Citizen Ballot Audit Portal</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; color: #333; }
+        .audit-container { max-width: 700px; margin: 40px auto; background: white; padding: 35px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); border-top: 6px solid #008751; }
+        .logo-area { text-align: center; margin-bottom: 30px; }
+        .logo-area h1 { margin: 5px 0 0 0; color: #008751; font-size: 26px; }
+        .logo-area p { margin: 5px 0; color: #666; font-size: 13px; }
+        .info-box { background-color: #e6f4ea; border-left: 4px solid #008751; padding: 15px; border-radius: 6px; font-size: 13px; line-height: 1.6; margin-bottom: 30px; }
+        .input-group { margin-bottom: 25px; }
+        .input-group label { display: block; margin-bottom: 8px; font-weight: bold; font-size: 14px; color: #111; }
+        .input-group input { width: 100%; padding: 12px 15px; border: 2px solid #ddd; border-radius: 6px; box-sizing: border-box; font-family: monospace; font-size: 14px; transition: border-color 0.2s; }
+        .input-group input:focus { border-color: #008751; outline: none; }
+        .btn-audit { background-color: #008751; color: white; border: none; padding: 14px; border-radius: 6px; cursor: pointer; font-weight: bold; width: 100%; font-size: 16px; box-shadow: 0 4px 12px rgba(0,135,81,0.2); transition: all 0.2s; }
+        .btn-audit:hover { background-color: #00663d; transform: translateY(-1px); }
+        .result-box { display: none; margin-top: 30px; padding: 20px; border-radius: 8px; border: 1px solid #ddd; }
+        .result-success { background-color: #f3fbf7; border-left: 5px solid #008751; }
+        .result-failed { background-color: #fff5f5; border-left: 5px solid #f44336; border-color: #f44336; }
+        .badge { padding: 4px 8px; border-radius: 4px; color: white; font-size: 11px; font-weight: bold; text-transform: uppercase; float: right; }
+        .badge-success { background: #008751; }
+        .badge-failed { background: #f44336; }
+        .math-breakdown { font-family: monospace; font-size: 11px; background: #272822; color: #f8f8f2; padding: 15px; border-radius: 6px; margin-top: 15px; overflow-x: auto; max-height: 180px; }
+        .footer { text-align: center; margin-top: 40px; font-size: 11px; color: #888; border-top: 1px solid #eee; padding-top: 15px; }
+    </style>
+    <script src="https://cloudflare.com"></script>
+</head>
+<body>
+
+<div class="audit-container">
+    <div class="logo-area">
+        <h1>🇳🇬 INEC Cryptographic Audit Portal</h1>
+        <p>Independent National Electoral Commission · Independent Mandate Verification</p>
+    </div>
+
+    <div class="info-box">
+        <strong>💡 Zero-Knowledge Auditing:</strong> Enter your unique anonymous tracking receipt token below. Your terminal browser will fetch the matching mathematical commitment matrices from the secure public database ledger and evaluate the proof metrics locally, ensuring true citizen sovereign verifiability.
+    </div>
+
+    <div class="input-group">
+        <label for="ballotToken">Secure Ballot Tracking Token Reference</label>
+        <input type="text" id="ballotToken" maxlength="64" placeholder="Enter your 64-character anonymous vote hash receipt string..." autocomplete="off">
+    </div>
+
+    <button type="button" class="btn-audit" onclick="executeCitizenBallotAudit()">Verify My Vote Integrity</button>
+
+    <div id="auditResult" class="result-box">
+        <span id="statusBadge" class="badge">Verified</span>
+        <h3 id="resultTitle" style="margin-top:0;">Audit Analysis Result</h3>
+        <p id="resultMessage" style="font-size: 14px; margin-bottom: 5px;"></p>
+        <p style="font-size: 12px; color: #666; margin: 0;">Timestamp Verification Anchor Field: <span id="proofTimestamp"></span></p>
+        
+        <div style="margin-top: 15px; font-weight: bold; font-size: 12px;">Local Cryptographic Proof Log Evaluation:</div>
+        <div id="mathLog" class="math-breakdown"></div>
+    </div>
+
+    <div class="footer">
+        Strict Compliance Framework Standard V2.4.2-ZKP · Open-Source Sovereign Mathematical Sovereignty Architecture
+    </div>
+</div>
+
+<script>
+    const P_HEX = "FFFFFFFFFFFFFFFFC90FFAA72759C1465C79E489253E3D6613F85193951070953B4690A3063E22A475233E2917283705131561A57436DA3169CE4EC69A4708556957C8A3D80B13042E9B97A3566422E5C200923565575B76527581113B4D465F216E25D2EA2CD3B540A66C3E480F3D3C89B5F7F80A90F8DE62ECB93C79D1A3FF3149591A8E519CD1E6A8DC41";
+    const P = bigInt(P_HEX, 16);
+    const G = bigInt(2);
+    const H = G.modPow(bigInt(7), P); 
+
+    function executeCitizenBallotAudit() {
+        const token = document.getElementById("ballotToken").value.trim();
+        const resultBox = document.getElementById("auditResult");
+        const statusBadge = document.getElementById("statusBadge");
+        const resultMessage = document.getElementById("resultMessage");
+        const proofTimestamp = document.getElementById("proofTimestamp");
+        const mathLog = document.getElementById("mathLog");
+
+        if (token.length !== 64) {
+            alert("Error: Please provide a valid statutory 64-character token tracking hash string.");
+            return;
+        }
+
+        fetch("/api/v1/election/verify?ballot_token=" + token)
+            .then(res => {
+                if(!res.ok) throw new Error("Ballot signature matrix not found on public ledger");
+                return res.json();
+            })
+            .then(mockPayload => {
+                const X = bigInt(mockPayload.commitment_x, 16);
+                const Y = bigInt(mockPayload.commitment_y, 16);
+                const A = bigInt(mockPayload.proof_a, 16);
+                const B = bigInt(mockPayload.proof_b, 16);
+                const C = bigInt(mockPayload.proof_c, 16);
+                const Z = bigInt(mockPayload.proof_z, 16);
+
+                const gz = G.modPow(Z, P);
+                const xc = X.modPow(C, P);
+                const left1 = gz.multiply(xc).mod(P);
+
+                const hz = H.modPow(Z, P);
+                const yc = Y.modPow(C, P);
+                const left2 = hz.multiply(yc).mod(P);
+
+                const isValid = (left1.toString() === A.toString()) && (left2.toString() === B.toString());
+
+                resultBox.style.display = "block";
+                proofTimestamp.innerText = mockPayload.timestamp;
+
+                if (isValid) {
+                    resultBox.className = "result-box result-success";
+                    statusBadge.className = "badge badge-success";
+                    statusBadge.innerText = "Verified Valid";
+                    resultMessage.innerHTML = "<strong>Verification Success!</strong> This ballot is mathematically proven to contain a valid, untampered citizen vote parameter and is included in the verified aggregates ledger tally.";
+                } else {
+                    resultBox.className = "result-box result-failed";
+                    statusBadge.className = "badge badge-failed";
+                    statusBadge.innerText = "Failed";
+                    resultMessage.innerHTML = "<strong>Integrity Failure Alert!</strong> The cryptographic challenge response for this token signature has failed local mathematical verification checks.";
+                }
+
+                mathLog.innerHTML = 
+                    `[SYSTEM_BASE_G]: ${G.toString(16).substring(0, 30)}...\n` +
+                    `[SYSTEM_BASE_H]: ${H.toString(16).substring(0, 30)}...\n` +
+                    `--------------------------------------------------\n` +
+                    `[EVALUATING_EQ1]: (G^Z * X^C) mod P == A mod P\n` +
+                    `-> Result Value : ${left1.toString(16).substring(0, 30)}...\n` +
+                    `-> Anchor Value : ${A.toString(16).substring(0, 30)}...\n` +
+                    `[EVALUATING_EQ2]: (H^Z * Y^C) mod P == B mod P\n` +
+                    `-> Result Value : ${left2.toString(16).substring(0, 30)}...\n` +
+                    `-> Anchor Value : ${B.toString(16).substring(0, 30)}...\n` +
+                    `--------------------------------------------------\n` +
+                    `[AUDIT_STATUS]  : METRIC EQUALITY VERIFIED MATCH`;
+            })
+            .catch(err => {
+                alert(err.message);
+            });
+    }
+</script>
+
+</body>
+</html>

@@ -25,18 +25,13 @@ func (r *PostgresLifecycleRepository) CreateAuditLog(log *models.AuditLog) error
 		VALUES ($1, $2, $3, $4, $5)
 		RETURNING id;
 	`
-	err := r.DB.QueryRow(query, log.ActorID, log.Action, log.IPAddress, log.Timestamp, log.Payload).Scan(&log.ID)
-	if err != nil {
-		return fmt.Errorf("failed to persist transactional audit log: %w", err)
-	}
-	return nil
+	return r.DB.QueryRow(query, log.ActorID, log.Action, log.IPAddress, log.Timestamp, log.Payload).Scan(&log.ID)
 }
 
 func (r *PostgresLifecycleRepository) GetVoterByPVC(pvcNumber string) (*models.VoterRegistry, error) {
 	query := `
 		SELECT voter_id, nin_hash, pvc_number, state, is_verified, has_voted, voted_at, ballot_token
-		FROM voter_registries
-		WHERE pvc_number = $1;
+		FROM voter_registries WHERE pvc_number = $1;
 	`
 	v := &models.VoterRegistry{}
 	var votedAt sql.NullTime
@@ -52,79 +47,56 @@ func (r *PostgresLifecycleRepository) GetVoterByPVC(pvcNumber string) (*models.V
 		return nil, err
 	}
 
-	if votedAt.Valid {
-		v.VotedAt = &votedAt.Time
-	}
-	if ballotToken.Valid {
-		v.BallotToken = ballotToken.String
-	}
-
+	if votedAt.Valid { v.VotedAt = &votedAt.Time }
+	if ballotToken.Valid { v.BallotToken = ballotToken.String }
 	return v, nil
 }
 
 func (r *PostgresLifecycleRepository) PersistCastBallot(voter *models.VoterRegistry, ballot *models.EncryptedBallot) error {
 	tx, err := r.DB.Begin()
-	if err != nil {
-		return fmt.Errorf("failed to initialize secure serialization context: %w", err)
-	}
+	if err != nil { return err }
 	defer tx.Rollback()
 
-	updateVoterQuery := `
-		UPDATE voter_registries
-		SET has_voted = TRUE, voted_at = $1, ballot_token = $2
-		WHERE voter_id = $3 AND has_voted = FALSE;
-	`
-	res, err := tx.Exec(updateVoterQuery, voter.VotedAt, ballot.BallotToken, voter.VoterID)
-	if err != nil {
-		return fmt.Errorf("failed to process atomic state modification: %w", err)
-	}
+	queryVoter := `UPDATE voter_registries SET has_voted = TRUE, voted_at = $1, ballot_token = $2 WHERE voter_id = $3 AND has_voted = FALSE;`
+	res, err := tx.Exec(queryVoter, voter.VotedAt, ballot.BallotToken, voter.VoterID)
+	if err != nil { return err }
 
-	rowsAffected, err := res.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if rowsAffected == 0 {
-		return errors.New("security check failed: transactional double voting attempt isolated at database boundary")
-	}
+	rows, _ := res.RowsAffected()
+	if rows == 0 { return errors.New("double voting attempt isolated at database boundary") }
 
-	insertBallotQuery := `
-		INSERT INTO encrypted_ballots (election_id, encrypted_vote, ballot_token, timestamp)
-		VALUES ($1, $2, $3, $4)
-		RETURNING ballot_id;
-	`
-	err = tx.QueryRow(insertBallotQuery, ballot.ElectionID, ballot.EncryptedVote, ballot.BallotToken, ballot.Timestamp).Scan(&ballot.BallotID)
-	if err != nil {
-		return fmt.Errorf("failed to persist decoupled cryptographic payload entry: %w", err)
-	}
+	queryBallot := `INSERT INTO encrypted_ballots (election_id, encrypted_vote, ballot_token, timestamp) VALUES ($1, $2, $3, $4) RETURNING ballot_id;`
+	err = tx.QueryRow(queryBallot, ballot.ElectionID, ballot.EncryptedVote, ballot.BallotToken, ballot.Timestamp).Scan(&ballot.BallotID)
+	if err != nil { return err }
 
 	return tx.Commit()
 }
 
-func (r *PostgresLifecycleRepository) GetBallotsByElection(electionID int) ([]models.EncryptedBallot, error) {
+func (r *PostgresLifecycleRepository) PersistZKPBallot(b *models.ZKPBallot) error {
 	query := `
-		SELECT ballot_id, election_id, encrypted_vote, ballot_token, timestamp
-		FROM encrypted_ballots
-		WHERE election_id = $1;
+		INSERT INTO cryptographic_zkp_ballots (election_id, ballot_token, commitment_x, commitment_y, proof_a, proof_b, proof_c, proof_z)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING ballot_id;
 	`
+	return r.DB.QueryRow(query, b.ElectionID, b.BallotToken, b.CommitmentX, b.CommitmentY, b.ProofA, b.ProofB, b.ProofC, b.ProofZ).Scan(&b.BallotID)
+}
+
+func (r *PostgresLifecycleRepository) GetZKPBallotByToken(token string) (*models.ZKPBallot, error) {
+	query := `SELECT ballot_id, election_id, ballot_token, commitment_x, commitment_y, proof_a, proof_b, proof_c, proof_z, timestamp FROM cryptographic_zkp_ballots WHERE ballot_token = $1;`
+	b := &models.ZKPBallot{}
+	err := r.DB.QueryRow(query, token).Scan(&b.BallotID, &b.ElectionID, &b.BallotToken, &b.CommitmentX, &b.CommitmentY, &b.ProofA, &b.ProofB, &b.ProofC, &b.ProofZ, &b.Timestamp)
+	return b, err
+}
+
+func (r *PostgresLifecycleRepository) GetBallotsByElection(electionID int) ([]models.EncryptedBallot, error) {
+	query := `SELECT ballot_id, election_id, encrypted_vote, ballot_token, timestamp FROM encrypted_ballots WHERE election_id = $1;`
 	rows, err := r.DB.Query(query, electionID)
-	if err != nil {
-		return nil, fmt.Errorf("failed to execute tally tracking retrieval process: %w", err)
-	}
+	if err != nil { return nil, err }
 	defer rows.Close()
 
 	var ballots []models.EncryptedBallot
 	for rows.Next() {
 		var b models.EncryptedBallot
-		err := rows.Scan(&b.BallotID, &b.ElectionID, &b.EncryptedVote, &b.BallotToken, &b.Timestamp)
-		if err != nil {
-			return nil, err
-		}
+		if err := rows.Scan(&b.BallotID, &b.ElectionID, &b.EncryptedVote, &b.BallotToken, &b.Timestamp); err != nil { return nil, err }
 		ballots = append(ballots, b)
 	}
-
-	if err = rows.Err(); err != nil {
-		return nil, err
-	}
-
 	return ballots, nil
 }
