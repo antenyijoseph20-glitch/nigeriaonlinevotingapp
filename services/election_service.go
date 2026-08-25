@@ -21,7 +21,6 @@ type ElectionService struct {
 func NewElectionService(
 	repo repositories.ElectionRepository,
 ) *ElectionService {
-
 	return &ElectionService{
 		ElectionRepo: repo,
 	}
@@ -34,7 +33,6 @@ func NewElectionService(
 func (s *ElectionService) CreateElection(
 	election models.Election,
 ) error {
-
 	if s.ElectionRepo == nil {
 		return errors.New("election repository is required")
 	}
@@ -100,7 +98,6 @@ func (s *ElectionService) CreateElection(
 func (s *ElectionService) GetElectionByID(
 	id int,
 ) (*models.Election, error) {
-
 	if s.ElectionRepo == nil {
 		return nil, errors.New(
 			"election repository is required",
@@ -119,14 +116,13 @@ func (s *ElectionService) GetElectionByID(
 }
 
 // =====================================
-// Get Current Election
+// Get Current Active Election
 // =====================================
 
 func (s *ElectionService) GetCurrentElection() (
 	*models.Election,
 	error,
 ) {
-
 	if s.ElectionRepo == nil {
 		return nil, errors.New(
 			"election repository is required",
@@ -141,7 +137,6 @@ func (s *ElectionService) GetCurrentElection() (
 // =====================================
 
 func (s *ElectionService) GetAllElections() []models.Election {
-
 	if s.ElectionRepo == nil {
 		return []models.Election{}
 	}
@@ -156,7 +151,6 @@ func (s *ElectionService) GetAllElections() []models.Election {
 func (s *ElectionService) UpdateElection(
 	election models.Election,
 ) error {
-
 	if s.ElectionRepo == nil {
 		return errors.New(
 			"election repository is required",
@@ -166,6 +160,19 @@ func (s *ElectionService) UpdateElection(
 	if election.ID <= 0 {
 		return errors.New(
 			"invalid election ID",
+		)
+	}
+
+	existing, err := s.ElectionRepo.GetByID(
+		election.ID,
+	)
+	if err != nil {
+		return err
+	}
+
+	if existing.Status == "closed" {
+		return errors.New(
+			"closed election cannot be modified",
 		)
 	}
 
@@ -183,30 +190,12 @@ func (s *ElectionService) UpdateElection(
 		)
 	}
 
-	// Re-verify temporal compliance upon modifications
-	titleLower := strings.ToLower(election.Title)
-	if strings.Contains(titleLower, "presidential") || strings.Contains(titleLower, "national assembly") {
-		election.StartDate = time.Date(2027, time.January, 16, 8, 30, 0, 0, time.Local)
-		election.EndDate = time.Date(2027, time.January, 16, 14, 30, 0, 0, time.Local)
-	} else if strings.Contains(titleLower, "governorship") || strings.Contains(titleLower, "state") {
-		election.StartDate = time.Date(2027, time.February, 6, 8, 30, 0, 0, time.Local)
-		election.EndDate = time.Date(2027, time.February, 6, 14, 30, 0, 0, time.Local)
-	}
-
-	existing, err := s.ElectionRepo.GetByID(
-		election.ID,
-	)
-	if err != nil {
-		return err
-	}
-
 	if existing.Status == "open" && election.Status != "open" {
 		return errors.New(
-			"cannot change the status of an active open election",
+			"cannot change status of open election via update",
 		)
 	}
 
-	election.CreatedAt = existing.CreatedAt
 	election.UpdatedAt = time.Now()
 
 	return s.ElectionRepo.Update(
@@ -221,7 +210,6 @@ func (s *ElectionService) UpdateElection(
 func (s *ElectionService) DeleteElection(
 	id int,
 ) error {
-
 	if s.ElectionRepo == nil {
 		return errors.New(
 			"election repository is required",
@@ -243,7 +231,7 @@ func (s *ElectionService) DeleteElection(
 
 	if election.Status == "open" {
 		return errors.New(
-			"security policy violation: cannot delete an ongoing active election",
+			"cannot delete an open election",
 		)
 	}
 
@@ -259,7 +247,6 @@ func (s *ElectionService) DeleteElection(
 func (s *ElectionService) ScheduleElection(
 	id int,
 ) error {
-
 	if s.ElectionRepo == nil {
 		return errors.New(
 			"election repository is required",
@@ -296,7 +283,6 @@ func (s *ElectionService) ScheduleElection(
 // =====================================
 
 func (s *ElectionService) OpenElection(id int) error {
-
 	if s.ElectionRepo == nil {
 		return errors.New(
 			"election repository is required",
@@ -330,7 +316,7 @@ func (s *ElectionService) OpenElection(id int) error {
 			election.StartDate.Format("02 Jan 2006 15:04 MST"))
 	}
 
-	if now.After(election.EndDate) {
+	if !now.Before(election.EndDate) {
 		return errors.New("credible enforcement failure: official voting time window for this cycle has expired")
 	}
 
@@ -358,7 +344,6 @@ func (s *ElectionService) OpenElection(id int) error {
 // =====================================
 
 func (s *ElectionService) CloseElection(id int) error {
-
 	if s.ElectionRepo == nil {
 		return errors.New(
 			"election repository is required",
@@ -390,8 +375,16 @@ func (s *ElectionService) CloseElection(id int) error {
 		)
 	}
 
+	now := time.Now()
+
+	// Enforce statutory poll closure timing rule
+	if now.Before(election.EndDate) {
+		return fmt.Errorf("operation barred: system clock cannot terminate election prior to scheduled closure point (%s)",
+			election.EndDate.Format("2006-01-02 15:04:05"))
+	}
+
 	election.Status = "closed"
-	election.UpdatedAt = time.Now()
+	election.UpdatedAt = now
 
 	return s.ElectionRepo.Update(
 		*election,
