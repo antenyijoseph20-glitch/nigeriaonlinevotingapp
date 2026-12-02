@@ -6,7 +6,7 @@ The project aims to provide a structured software foundation for managing digita
 
 > **Project status:** Development prototype. This project is not certified, approved or authorized for conducting official Nigerian elections. It has not been independently audited or approved for production election use.
 
-## 📌 Project Overview
+##  Project Overview
 
 The Nigeria Online Voting Application is a backend-focused web application built with Go (Golang).
 
@@ -14,7 +14,7 @@ It explores how digital technologies can support election administration and vot
 
 The application separates HTTP handlers, business services, repositories, middleware, data models and validation logic to support maintainability and future development.
 
-## 🎯 Project Objectives
+## Project Objectives
 
 - Explore digital election management workflows.
 - Provide structured voter registration and authentication.
@@ -25,7 +25,7 @@ The application separates HTTP handlers, business services, repositories, middle
 - Explore duplicate-voting prevention mechanisms.
 - Support election result retrieval.
 
-## ⚙️ Technology Stack
+##  Technology Stack
 
 | Technology | Purpose |
 |---|---|
@@ -40,7 +40,7 @@ The application separates HTTP handlers, business services, repositories, middle
 - `github.com/lib/pq`
 - `golang.org/x/crypto`
 
-## 🚀 Application Modules
+##  Application Modules
 
 The repository is organized into the following application components:
 
@@ -58,7 +58,7 @@ The repository is organized into the following application components:
 | Templates | Web interface |
 | Static | CSS and static resources |
 
-## 🗳️ Application Capabilities
+##  Application Capabilities
 
 The current application code includes routes and components for:
 
@@ -83,7 +83,7 @@ The current application code includes routes and components for:
 
 These are implemented application routes and development capabilities; their correctness and security require further testing.
 
-## 🧪 Diagnostic Testing
+##  Diagnostic Testing
 
 The repository includes a shell script:
 
@@ -98,7 +98,7 @@ It is intended to exercise an election lifecycle involving:
 
 The diagnostic script requires endpoint and server configuration to be aligned with the current application before it can be treated as a working automated test.
 
-## 📂 Project Structure
+##  Project Structure
 
 ```text
 nigeriaonlinevotingapp/
@@ -125,7 +125,7 @@ nigeriaonlinevotingapp/
 └── README.md
 ```
 
-## 💻 Development Requirements
+##  Development Requirements
 
 To work on this project, you will need:
 
@@ -134,7 +134,7 @@ To work on this project, you will need:
 - Git.
 - A code editor such as Visual Studio Code.
 
-## 🔧 Getting Started
+## Getting Started
 
 ### 1. Clone the repository
 
@@ -170,7 +170,7 @@ The current server configuration uses port `8080`.
 
 **Note:** Successful startup depends on completing the required database and configuration setup.
 
-## 🔐 Security and Responsible Development
+##  Security and Responsible Development
 
 Election-related applications require particularly careful security engineering.
 
@@ -202,7 +202,7 @@ Potential areas for continued development include:
 - Improved user interface and accessibility.
 - Documentation of system architecture and API endpoints.
 
-## 👨‍💻 Developer
+##  Developer
 
 **Antenyi Joseph Ochohepo**
 
@@ -212,7 +212,7 @@ Junior Software Developer | Business Administration Graduate | Technology Enthus
 - LinkedIn: https://www.linkedin.com/in/antenyijoseph-727a21181
 - Portfolio: https://antenyijoseph20-glitch.github.io/portfolio/
 
-## 📄 License
+##  License
 
 No license has currently been specified for this repository. All rights are reserved unless a license is subsequently added.
 
